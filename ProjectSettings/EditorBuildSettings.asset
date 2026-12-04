@@ -6,6 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Game/Menu/Scenes/MainMenu.unity
+    guid: 4d9259be2f482be49aaf0ef01a710aca
+  - enabled: 1
+    path: Assets/_Game/Scenes/SkyRuins.unity
+    guid: f50fc4e58aad71f47b0aafe3e53e8717
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

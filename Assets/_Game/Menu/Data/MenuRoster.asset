@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76477532dd3608a418bf541bbbb11eef, type: 3}
+  m_Name: MenuRoster
+  m_EditorClassIdentifier: Assembly-CSharp::MemeFighter.MenuRoster
+  fighters:
+  - displayName: CROC
+    portrait: {fileID: 21300000, guid: 1fe64d55bdc83f742ad62c8dc045d55a, type: 3}
+    prefab: {fileID: 3431463910554997278, guid: 58d5558a690236d4eb4d2092c0cedd84, type: 3}
+    locked: 0
+  - displayName: DINO
+    portrait: {fileID: 21300000, guid: 738998e4b6a3a2643a6a1d235e6f3fe5, type: 3}
+    prefab: {fileID: 719723440446398692, guid: a3d9abc21ee9888419fba4b031978fd5, type: 3}
+    locked: 0
+  - displayName: CORGI
+    portrait: {fileID: 21300000, guid: e9497d9f41b112d419162cce8b54697b, type: 3}
+    prefab: {fileID: 0}
+    locked: 1
+  - displayName: GOLDEN
+    portrait: {fileID: 21300000, guid: 8f6d08e5534858c49a3759dc5cc93141, type: 3}
+    prefab: {fileID: 0}
+    locked: 1
+  - displayName: HUSKY
+    portrait: {fileID: 21300000, guid: 363059a93433b07458357d1a66630974, type: 3}
+    prefab: {fileID: 0}
+    locked: 1
+  - displayName: OTTER
+    portrait: {fileID: 21300000, guid: 561aa90d3b6a67546a210a0ee8162bef, type: 3}
+    prefab: {fileID: 0}
+    locked: 1
+  stages:
+  - displayName: SKY RUINS
+    description: 'Floating ruins above the clouds: a cave below, islands on both sides, an elevator on the right.'
+    sceneName: SkyRuins
+    isRandom: 0
+    preview: {fileID: 21300000, guid: 0b0e623614ec8054cbfbfdc03e3e7d9b, type: 3}
+    previewColor: {r: 0.45, g: 0.68, b: 0.95, a: 1}
+    platformColor: {r: 0.36, g: 0.62, b: 0.23, a: 1}
+    previewPlatforms:
+    - serializedVersion: 2
+      x: 230
+      y: 166
+      width: 308
+      height: 42
+    - serializedVersion: 2
+      x: 76
+      y: 152
+      width: 84
+      height: 28
+    - serializedVersion: 2
+      x: 538
+      y: 180
+      width: 126
+      height: 21
+    - serializedVersion: 2
+      x: 174
+      y: 264
+      width: 266
+      height: 28
+    - serializedVersion: 2
+      x: 384
+      y: 89
+      width: 70
+      height: 8.400001
+  - displayName: RANDOM
+    description: Let fate pick the stage.
+    sceneName: 
+    isRandom: 1
+    preview: {fileID: 0}
+    previewColor: {r: 0.29, g: 0.25, b: 0.59, a: 1}
+    platformColor: {r: 0.19, g: 0.16, b: 0.45, a: 1}
+    previewPlatforms:
+    - serializedVersion: 2
+      x: 260
+      y: 300
+      width: 250
+      height: 70

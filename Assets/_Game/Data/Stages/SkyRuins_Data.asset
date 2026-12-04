@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8671a7db322dcee4d9a0583aaa4481db, type: 3}
+  m_Name: SkyRuins_Data
+  m_EditorClassIdentifier: Assembly-CSharp::StageData
+  stageName: Sky Ruins
+  description: A big floating island with ruins on top, a cave underneath and small islands on both sides.
+  previewImage: {fileID: 0}
+  stagePrefab: {fileID: 3953671866355666486, guid: 1f68f9faf3d900441a62e594ccd60235, type: 3}
+  music: {fileID: 0}
