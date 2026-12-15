@@ -31,8 +31,8 @@ MonoBehaviour:
     locked: 1
   - displayName: HUSKY
     portrait: {fileID: 21300000, guid: 363059a93433b07458357d1a66630974, type: 3}
-    prefab: {fileID: 0}
-    locked: 1
+    prefab: {fileID: 2030918677597565395, guid: 92a0357148ac7c94cb49a78e246f3cfa, type: 3}
+    locked: 0
   - displayName: OTTER
     portrait: {fileID: 21300000, guid: 561aa90d3b6a67546a210a0ee8162bef, type: 3}
     prefab: {fileID: 0}
