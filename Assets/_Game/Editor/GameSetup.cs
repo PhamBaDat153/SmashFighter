@@ -11,21 +11,18 @@ using UnityEngine.InputSystem;
 
 // Menu: SmashFighter > Build Game (menu + fight)
 // Turns the project into a playable game using the Meme Fighter menu:
-// main menu -> character select -> map select -> fight (Sky Ruins) -> Esc back to menu.
-//  1. Fighter prefabs: removes the PlayerInput component (two players share one keyboard now).
-//  2. Animator: adds the Pick Up animation (F / Numpad 1) and refreshes each character's override.
-//  3. Menu roster: Croc + Dino playable, other animals shown as locked; Sky Ruins stage with a preview.
-//  4. Sky Ruins scene: Meme Fighter camera + FightBootstrap (spawns the two picked fighters).
-//  5. Builds the MainMenu scene and puts MainMenu + SkyRuins in the build's scene list.
+// main menu -> character select -> map select -> fight (Sky Ruins / Frost Peak) -> Esc back to menu.
 public static class GameSetup
 {
     const string Root = "Assets/_Game";
     const string MenuRoot = Root + "/Menu";
     const string RosterPath = MenuRoot + "/Data/MenuRoster.asset";
     const string PortraitDir = MenuRoot + "/Portraits";
-    const string PreviewPath = MenuRoot + "/Previews/SkyRuins_Preview.png";
+    const string SkyRuinsPreviewPath = MenuRoot + "/Previews/SkyRuins_Preview.png";
+    const string FrostPeakPreviewPath = MenuRoot + "/Previews/FrostPeak_Preview.png";
     const string ControllerPath = Root + "/Animation/Fighter_Animator.controller";
     const string SkyRuinsScene = Root + "/Scenes/SkyRuins.unity";
+    const string FrostPeakScene = Root + "/Scenes/FrostPeak.unity";
 
     static readonly string[] Animals = { "Croc", "Dino", "Corgi", "Golden", "Husky", "Otter" };
 
@@ -35,15 +32,20 @@ public static class GameSetup
         if (EditorApplication.isPlaying) { EditorUtility.DisplayDialog("Build Game", "Stop Play mode first.", "OK"); return; }
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if (!File.Exists(SkyRuinsScene)) { EditorUtility.DisplayDialog("Build Game", "Run SmashFighter > Build Stage: Sky Ruins first.", "OK"); return; }
+        if (!File.Exists(FrostPeakScene)) { EditorUtility.DisplayDialog("Build Game", "Run SmashFighter > Build Stage: Frost Peak first.", "OK"); return; }
 
         try
         {
             Progress("Fighter prefabs", 0.05f); UpgradeFighterPrefabs();
             Progress("Animator (pick up)", 0.15f); UpgradeAnimator();
             Progress("Portraits", 0.25f); FixPortraits();
-            Progress("Stage preview", 0.35f); Sprite preview = RenderStagePreview();
-            Progress("Menu roster", 0.45f); MenuRoster roster = BuildRoster(preview);
-            Progress("Fight scene", 0.6f); SetupFightScene(roster);
+            Progress("Stage previews", 0.35f);
+            Sprite skyPreview = RenderStagePreview(SkyRuinsScene, SkyRuinsPreviewPath);
+            Sprite frostPreview = RenderStagePreview(FrostPeakScene, FrostPeakPreviewPath);
+            Progress("Menu roster", 0.45f); MenuRoster roster = BuildRoster(skyPreview, frostPreview);
+            Progress("Fight scenes", 0.6f);
+            SetupFightScene(SkyRuinsScene, roster);
+            SetupFightScene(FrostPeakScene, roster);
             Progress("Main menu", 0.75f); MainMenuBuilder.Build(false);
             Progress("Build scene list", 0.95f); SetBuildScenes();
             AssetDatabase.SaveAssets();
@@ -114,10 +116,8 @@ public static class GameSetup
             AssetDatabase.SaveAssets();
         }
 
-        // Trạng thái ném: FighterAnimator tự chuyển vào bằng CrossFade, xong thì về Locomotion
         AddActionState(ac, "Throw", new Vector3(500, 420, 0));
 
-        // each character's override: use its own clip wherever one has the same name
         foreach (string guid in AssetDatabase.FindAssets("t:AnimatorOverrideController", new[] { Root + "/Animation" }))
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -137,7 +137,6 @@ public static class GameSetup
         }
     }
 
-    // Thêm một trạng thái hành động (chạy 1 lần rồi về Locomotion) nếu Animator chưa có
     static void AddActionState(AnimatorController ac, string stateName, Vector3 pos)
     {
         AnimatorStateMachine sm = ac.layers[0].stateMachine;
@@ -193,7 +192,7 @@ public static class GameSetup
         return AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().FirstOrDefault();
     }
 
-    static MenuRoster BuildRoster(Sprite preview)
+    static MenuRoster BuildRoster(Sprite skyPreview, Sprite frostPreview)
     {
         EnsureFolder(MenuRoot + "/Data");
         var roster = AssetDatabase.LoadAssetAtPath<MenuRoster>(RosterPath);
@@ -212,7 +211,7 @@ public static class GameSetup
                 displayName = animal.ToUpperInvariant(),
                 portrait = Portrait(animal),
                 prefab = prefab,
-                locked = prefab == null   // animals without animations yet show as locked
+                locked = prefab == null
             });
         }
 
@@ -222,17 +221,33 @@ public static class GameSetup
             displayName = "SKY RUINS",
             description = "Floating ruins above the clouds: a cave below, islands on both sides, an elevator on the right.",
             sceneName = "SkyRuins",
-            preview = preview,
+            preview = skyPreview,
             previewColor = new Color(0.45f, 0.68f, 0.95f),
             platformColor = new Color(0.36f, 0.62f, 0.23f),
-            // fallback drawing (x, y from the top-left of a 768 x 512 box) if there is no preview picture
             previewPlatforms = new[]
             {
-                PreviewRect(-10f, 12f, 0f, 3f),     // main deck
-                PreviewRect(-21f, -15f, 1f, 2f),    // left island
-                PreviewRect(12f, 21f, -1f, 1.5f),   // right ledge
-                PreviewRect(-14f, 5f, -7f, 2f),     // cave floor
-                PreviewRect(1f, 6f, 5.5f, 0.6f),    // middle platform
+                PreviewRect(-10f, 12f, 0f, 3f),
+                PreviewRect(-21f, -15f, 1f, 2f),
+                PreviewRect(12f, 21f, -1f, 1.5f),
+                PreviewRect(-14f, 5f, -7f, 2f),
+                PreviewRect(1f, 6f, 5.5f, 0.6f),
+            }
+        });
+        roster.stages.Add(new MenuRoster.Stage
+        {
+            displayName = "FROST PEAK",
+            description = "Slippery frozen glacier with low friction everywhere, twin ice elevators and a crystal cavern below.",
+            sceneName = "FrostPeak",
+            preview = frostPreview,
+            previewColor = new Color(0.55f, 0.80f, 0.98f),
+            platformColor = new Color(0.75f, 0.93f, 1.0f),
+            previewPlatforms = new[]
+            {
+                PreviewRect(-11f, 11f, 0f, 3f),
+                PreviewRect(-21f, -14f, 0.5f, 2f),
+                PreviewRect(14f, 21f, 0.5f, 2f),
+                PreviewRect(-9f, 9f, -6.5f, 2f),
+                PreviewRect(-3.5f, 3.5f, 3.5f, 0.6f),
             }
         });
         roster.stages.Add(new MenuRoster.Stage
@@ -250,18 +265,16 @@ public static class GameSetup
         return roster;
     }
 
-    // world x from x0..x1 with its top at `top`, `h` tall -> preview box (Sky Ruins spans about x -24..26, y -12..9)
     static Rect PreviewRect(float x0, float x1, float top, float h)
     {
         const float scale = 14f;
         return new Rect(34f + (x0 + 24f) * scale, 40f + (9f - top) * scale, (x1 - x0) * scale, h * scale);
     }
 
-    // Takes a picture of the whole stage for the map select screen.
-    static Sprite RenderStagePreview()
+    static Sprite RenderStagePreview(string scenePath, string previewPath)
     {
         Sprite result = null;
-        EditorSceneManager.OpenScene(SkyRuinsScene, OpenSceneMode.Single);
+        EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
         var go = new GameObject("PreviewCamera");
         RenderTexture rt = null;
         try
@@ -283,25 +296,24 @@ public static class GameSetup
             tex.Apply();
             RenderTexture.active = prev;
 
-            // skip a failed (all black) render
             Color c = tex.GetPixel(384, 400);
             if (c.r + c.g + c.b > 0.05f)
             {
-                EnsureFolder(Path.GetDirectoryName(PreviewPath).Replace('\\', '/'));
-                File.WriteAllBytes(PreviewPath, tex.EncodeToPNG());
-                AssetDatabase.ImportAsset(PreviewPath);
-                var ti = (TextureImporter)AssetImporter.GetAtPath(PreviewPath);
+                EnsureFolder(Path.GetDirectoryName(previewPath).Replace('\\', '/'));
+                File.WriteAllBytes(previewPath, tex.EncodeToPNG());
+                AssetDatabase.ImportAsset(previewPath);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(previewPath);
                 ti.textureType = TextureImporterType.Sprite;
                 ti.spriteImportMode = SpriteImportMode.Single;
                 ti.SaveAndReimport();
-                result = AssetDatabase.LoadAllAssetsAtPath(PreviewPath).OfType<Sprite>().FirstOrDefault();
+                result = AssetDatabase.LoadAllAssetsAtPath(previewPath).OfType<Sprite>().FirstOrDefault();
             }
-            else Debug.LogWarning("[SmashFighter] Stage preview render came out black; the map screen will draw boxes instead.");
+            else Debug.LogWarning("[SmashFighter] Stage preview render came out black for " + scenePath);
             Object.DestroyImmediate(tex);
         }
         catch (System.Exception e)
         {
-            Debug.LogWarning("[SmashFighter] Could not render the stage preview (" + e.Message + "); using drawn boxes.");
+            Debug.LogWarning("[SmashFighter] Could not render stage preview (" + e.Message + "); using drawn boxes.");
         }
         finally
         {
@@ -312,11 +324,10 @@ public static class GameSetup
     }
 
     // ---------- 4. fight scene ----------
-    static void SetupFightScene(MenuRoster roster)
+    static void SetupFightScene(string scenePath, MenuRoster roster)
     {
-        var scene = EditorSceneManager.OpenScene(SkyRuinsScene, OpenSceneMode.Single);
+        var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
 
-        // fighters are spawned by FightBootstrap now
         foreach (var fc in Object.FindObjectsByType<FighterController>())
             if (fc && fc.transform.parent == null) Object.DestroyImmediate(fc.gameObject);
 
@@ -344,11 +355,14 @@ public static class GameSetup
     static void SetBuildScenes()
     {
         string menu = MenuRoot + "/Scenes/MainMenu.unity";
-        var list = new List<EditorBuildSettingsScene>();
-        list.Add(new EditorBuildSettingsScene(menu, true));
-        list.Add(new EditorBuildSettingsScene(SkyRuinsScene, true));
+        var list = new List<EditorBuildSettingsScene>
+        {
+            new EditorBuildSettingsScene(menu, true),
+            new EditorBuildSettingsScene(SkyRuinsScene, true),
+            new EditorBuildSettingsScene(FrostPeakScene, true)
+        };
         foreach (var s in EditorBuildSettings.scenes)
-            if (s.path != menu && s.path != SkyRuinsScene) list.Add(s);
+            if (s.path != menu && s.path != SkyRuinsScene && s.path != FrostPeakScene) list.Add(s);
         EditorBuildSettings.scenes = list.ToArray();
         if (File.Exists(menu)) EditorSceneManager.OpenScene(menu, OpenSceneMode.Single);
     }
@@ -360,4 +374,4 @@ public static class GameSetup
         EnsureFolder(parent);
         AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
     }
-}
+}   

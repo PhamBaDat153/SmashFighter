@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8671a7db322dcee4d9a0583aaa4481db, type: 3}
+  m_Name: FrostPeak_Data
+  m_EditorClassIdentifier: Assembly-CSharp::StageData
+  stageName: Frost Peak
+  description: Twin glacial cliffs split by a chasm, a sliding center ice bridge, and an ice geyser on the left.
+  previewImage: {fileID: 0}
+  stagePrefab: {fileID: 1741354477352377194, guid: fd2e5d8986d5bce4aaf990bb88455b6f, type: 3}
+  music: {fileID: 0}

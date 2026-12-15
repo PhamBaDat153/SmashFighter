@@ -22,6 +22,10 @@ public class Stage : MonoBehaviour
     [Header("Camera bounds")]
     public Rect cameraBounds = new Rect(-14f, -4f, 28f, 16f);    // camera không đi ra ngoài khung này
 
+    [Header("Surface physics (1 = bình thường, < 1 = trơn trượt như băng)")]
+    public float groundAccelMultiplier = 1f;     // hệ số lấy đà & đổi hướng trên mặt đất
+    public float groundFrictionMultiplier = 1f;  // hệ số phanh khi thả phím trên mặt đất
+
     void Awake() { Current = this; }
     void OnDestroy() { if (Current == this) Current = null; }
 

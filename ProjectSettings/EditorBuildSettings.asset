@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/SkyRuins.unity
     guid: f50fc4e58aad71f47b0aafe3e53e8717
   - enabled: 1
+    path: Assets/_Game/Scenes/FrostPeak.unity
+    guid: 707dd6fb06d000b43af91676cf7d6b08
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

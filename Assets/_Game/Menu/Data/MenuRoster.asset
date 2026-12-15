@@ -71,6 +71,39 @@ MonoBehaviour:
       y: 89
       width: 70
       height: 8.400001
+  - displayName: FROST PEAK
+    description: Slippery frozen glacier with low friction everywhere, twin ice elevators and a crystal cavern below.
+    sceneName: FrostPeak
+    isRandom: 0
+    preview: {fileID: 21300000, guid: d82297eb7487f4843b49700cd964b6b6, type: 3}
+    previewColor: {r: 0.55, g: 0.8, b: 0.98, a: 1}
+    platformColor: {r: 0.75, g: 0.93, b: 1, a: 1}
+    previewPlatforms:
+    - serializedVersion: 2
+      x: 216
+      y: 166
+      width: 308
+      height: 42
+    - serializedVersion: 2
+      x: 76
+      y: 159
+      width: 98
+      height: 28
+    - serializedVersion: 2
+      x: 566
+      y: 159
+      width: 98
+      height: 28
+    - serializedVersion: 2
+      x: 244
+      y: 257
+      width: 252
+      height: 28
+    - serializedVersion: 2
+      x: 321
+      y: 117
+      width: 98
+      height: 8.400001
   - displayName: RANDOM
     description: Let fate pick the stage.
     sceneName: 
