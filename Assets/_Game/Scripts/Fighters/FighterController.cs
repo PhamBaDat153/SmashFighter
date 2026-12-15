@@ -3,7 +3,8 @@ using UnityEngine;
 // =====================================================================================
 // FIGHTER CONTROLLER - BỘ ĐIỀU KHIỂN CHUYỂN ĐỘNG CỦA NHÂN VẬT
 // =====================================================================================
-// Nhiệm vụ: biến phím bấm thành chuyển động (chạy, nhảy, nhảy đôi, rơi nhanh, xuống bục, hồi sinh).
+// Nhiệm vụ: biến phím bấm thành chuyển động (chạy, nhảy, nhảy đôi, rơi nhanh, xuống bục),
+// và quản lý số mạng: rơi khỏi map thì trừ mạng, hồi sinh, hết mạng thì bị loại.
 //
 // Ba script phối hợp với nhau:
 //   1. PlayerInputHandler : đọc phím (hoặc CPU) -> cho biết người chơi MUỐN làm gì.
@@ -50,6 +51,18 @@ public class FighterController : MonoBehaviour
     const int FacingRight = 1;
     const int FacingLeft = -1;
 
+    // Mạng (stock) và hồi sinh
+    public const int DefaultLives = 3;       // mỗi người 3 mạng
+    const float RespawnInvincibility = 2f;   // vừa hồi sinh thì bất tử 2 giây (nhấp nháy)
+    const float BlinkInterval = 0.1f;        // nhấp nháy: bật / tắt hình mỗi 0,1 giây
+
+    // Bị choáng và bị ném: trên không gần như giữ nguyên đà bay (không bị "phanh" như khi tự điều khiển),
+    // nhờ vậy cú ném mới đẩy được đối thủ ra khỏi sân.
+    const float StunnedAirDrag = 4f;
+
+    // Đang bê đối thủ thì chạy chậm lại một chút
+    const float HoldingSpeedMultiplier = 0.8f;
+
     // ----- Biến chỉnh trong Inspector -----
 
     public FighterData data;     // chỉ số nhân vật: tốc độ, độ cao nhảy, trọng lực...
@@ -63,12 +76,23 @@ public class FighterController : MonoBehaviour
     // Hướng nhìn hiện tại. Các script khác chỉ được đọc (private set), chỉ file này được đổi.
     public int Facing { get; private set; } = FacingRight;
 
+    // Số mạng còn lại. Rơi ra khỏi vùng chết (xuống vực, văng ra ngoài) thì trừ 1.
+    public int Lives { get; private set; } = DefaultLives;
+    public int StartLives { get; private set; } = DefaultLives;   // số mạng lúc bắt đầu trận (HUD vẽ số chấm)
+    public bool Eliminated { get { return Lives <= 0; } }   // hết mạng = thua
+
+    // Báo cho FightBootstrap mỗi khi mất một mạng (để hiện thông báo / kết thúc trận)
+    public event System.Action<FighterController> LostLife;
+
     // ----- Biến nội bộ -----
 
     FighterMotor motor;          // phần di chuyển + va chạm
     PlayerInputHandler input;    // phần đọc phím
     int jumpsLeft;               // số lần nhảy trên không còn lại (nhảy đôi)
     bool fastFalling;            // đang rơi nhanh hay không
+    StunMeter stun;              // thanh choáng (xoá về 0 khi hồi sinh)
+    FighterCombat combat;        // đánh, bê và ném đối thủ
+    Renderer[] renderers;        // phần hình, để nhấp nháy khi bất tử
     Vector3 spawnPoint;          // nơi hồi sinh khi rơi khỏi map
 
     // Awake: chạy 1 lần khi object được tạo. Lấy sẵn các component để khỏi tìm lại mỗi khung hình.
@@ -77,6 +101,28 @@ public class FighterController : MonoBehaviour
         motor = GetComponent<FighterMotor>();
         input = GetComponent<PlayerInputHandler>();
         spawnPoint = transform.position;   // tạm lấy vị trí hiện tại làm điểm hồi sinh
+
+        // Tự thêm phần đánh nhau và thanh choáng nếu prefab chưa có
+        // (StunMeter phải có trước vì FighterCombat cần nó)
+        stun = GetComponent<StunMeter>();
+        if (!stun) stun = gameObject.AddComponent<StunMeter>();
+        combat = GetComponent<FighterCombat>();
+        if (!combat) combat = gameObject.AddComponent<FighterCombat>();
+
+        renderers = GetComponentsInChildren<Renderer>();
+    }
+
+    // FightBootstrap gọi để đặt số mạng lúc bắt đầu trận
+    public void SetLives(int lives) { Lives = StartLives = Mathf.Max(1, lives); }
+
+    // Update: nhấp nháy hình khi đang bất tử sau hồi sinh
+    void Update()
+    {
+        bool visible = true;
+        if (stun && stun.IsInvincible)
+            visible = Mathf.FloorToInt(stun.InvincibleLeft / BlinkInterval) % 2 == 0;
+        foreach (Renderer r in renderers)
+            if (r && r.enabled != visible) r.enabled = visible;
     }
 
     // Start: chạy 1 lần sau Awake, khi mọi object trong scene đã sẵn sàng.
@@ -96,6 +142,14 @@ public class FighterController : MonoBehaviour
         // dt = thời gian của 1 tick = 1/60 giây. Mọi phép tính tốc độ đều nhân với dt
         // để ra quãng đường / lượng thay đổi trong đúng một tick.
         float dt = Time.fixedDeltaTime;
+
+        // Đang bị đối thủ bê trên đầu: đối thủ (FighterCombat) giữ vị trí cho mình,
+        // ở đây không làm gì cả (không trọng lực, không va chạm, không tính rơi khỏi map).
+        if (stun && stun.IsHeld)
+        {
+            motor.velocity = Vector2.zero;
+            return;
+        }
 
         // ---------------------------------------------------------------
         // BƯỚC 1: LẤY TRẠNG THÁI HIỆN TẠI
@@ -117,12 +171,15 @@ public class FighterController : MonoBehaviour
         //   Giữ phải: +walkSpeed, giữ trái: -walkSpeed, không giữ: 0 (muốn dừng).
         //   Trên không dùng airSpeed (thường chậm hơn một chút).
         float targetX = stick.x * (grounded ? data.walkSpeed : data.airSpeed);
+        if (combat && combat.IsHolding) targetX *= HoldingSpeedMultiplier;   // bê nặng thì chạy chậm
 
         // Gia tốc: tiến tới tốc độ mục tiêu nhanh hay chậm.
         //   - Trên đất + đang giữ phím  : groundAccel    (tăng tốc khi bắt đầu chạy)
         //   - Trên đất + thả phím       : groundFriction (ma sát, phanh lại)
         //   - Trên không                : airAccel       (nhỏ hơn -> khó đổi hướng giữa không trung)
         float accel = grounded ? (holdingX ? data.groundAccel : data.groundFriction) : data.airAccel;
+        //   - Đang choáng + trên không  : StunnedAirDrag (rất nhỏ -> bị ném thì bay xa theo đà)
+        if (!grounded && stun && stun.IsStunned) accel = StunnedAirDrag;
 
         // MoveTowards: đẩy v.x lại gần targetX, mỗi tick tối đa accel * dt.
         // Ví dụ groundAccel = 70: mỗi tick tăng 70/60 ≈ 1,17 m/s -> từ đứng yên lên 7 m/s mất 0,1 giây.
@@ -200,11 +257,21 @@ public class FighterController : MonoBehaviour
         }
 
         // ---------------------------------------------------------------
-        // BƯỚC 8: HỒI SINH KHI RA KHỎI MAP
+        // BƯỚC 8: MẤT MẠNG KHI RA KHỎI MAP
         // ---------------------------------------------------------------
-        // Bay ra ngoài vùng chết (khung đỏ của Stage: rơi xuống vực, bị đánh bay lên trời / sang ngang)
-        // thì quay về điểm xuất hiện. Sau này đây là chỗ trừ mạng (stock).
-        if (Stage.Current && Stage.Current.IsOutsideBlastZone(transform.position)) Respawn();
+        // Bay ra ngoài vùng chết (khung đỏ của Stage: rơi xuống vực, bị ném / đánh văng ra ngoài)
+        // thì trừ 1 mạng. Còn mạng: hồi sinh. Hết mạng: bị loại (thua).
+        if (Stage.Current && Stage.Current.IsOutsideBlastZone(transform.position)) LoseLife();
+    }
+
+    void LoseLife()
+    {
+        if (combat) combat.DropHeld();   // đang bê ai thì thả ra (người đó rơi theo luôn)
+        Lives = Mathf.Max(0, Lives - 1);
+        if (LostLife != null) LostLife(this);
+
+        if (Lives > 0) Respawn();
+        else gameObject.SetActive(false);   // hết mạng: biến mất khỏi trận
     }
 
     // Quay mặt sang trái (-1) hoặc phải (1).
@@ -216,5 +283,11 @@ public class FighterController : MonoBehaviour
     {
         transform.position = spawnPoint;
         motor.velocity = Vector2.zero;
+        fastFalling = false;
+        if (stun)
+        {
+            stun.ResetMeter();                              // hồi sinh thì hết choáng
+            stun.MakeInvincible(RespawnInvincibility);      // và bất tử 2 giây
+        }
     }
 }

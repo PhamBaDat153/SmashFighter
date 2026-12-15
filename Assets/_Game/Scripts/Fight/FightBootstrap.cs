@@ -3,9 +3,12 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-// Bắt đầu trận đấu: tạo hai nhân vật đã chọn ở menu (GameSession + MenuRoster),
-// gán cách điều khiển (P1 bàn phím, P2 bàn phím hoặc CPU) và đưa cả hai cho FightCamera.
-// Esc để quay về menu chính. Mở thẳng scene map cũng chơi được (mặc định Croc đấu Dino).
+// Bắt đầu và kết thúc trận đấu:
+//   - Tạo hai nhân vật đã chọn ở menu (GameSession + MenuRoster), mỗi người 3 mạng (GameSession.Stocks).
+//   - Gán cách điều khiển (P1 bàn phím, P2 bàn phím hoặc CPU) và đưa cả hai cho FightCamera.
+//   - Có người rơi xuống vực: hiện "P2 MẤT 1 MẠNG!". Hết mạng: người còn lại THẮNG,
+//     trận đấu chậm lại rồi dừng, hiện bảng kết quả. Enter: chơi lại, Esc: về menu chính.
+// Mở thẳng scene map cũng chơi được (mặc định Croc đấu Dino).
 public class FightBootstrap : MonoBehaviour
 {
     // ----- Hằng số -----
@@ -14,6 +17,11 @@ public class FightBootstrap : MonoBehaviour
     const int P2 = 1;
     const float DefaultSpawnX = 3f;            // vị trí xuất hiện khi không có Stage
     const float DefaultSpawnY = 1f;
+    const int NoWinner = -1;
+    const float EndSlowMotion = 0.3f;           // kết thúc trận: chạy chậm 30% ...
+    const float EndFreezeDelay = 1.2f;          // ... trong 1,2 giây (giờ thật) rồi dừng hẳn
+    const float NormalTimeScale = 1f;
+    const float StoppedTimeScale = 0f;
 
     // Huy hiệu P1 / P2 trên đầu nhân vật
     const float BadgeHeightAboveFighter = 2.2f; // đặt huy hiệu cao hơn chân nhân vật bao nhiêu mét
@@ -39,6 +47,10 @@ public class FightBootstrap : MonoBehaviour
     public string menuScene = "MainMenu";  // scene quay về khi bấm Esc
 
     readonly FighterController[] fighters = new FighterController[PlayerCount];
+    readonly GameObject[] spawnedPrefabs = new GameObject[PlayerCount];
+    FightHud hud;
+    int winner = NoWinner;        // ai thắng (-1 = trận chưa kết thúc)
+    float endTime;                // Time.unscaledTime lúc trận kết thúc
     GUIStyle tagStyle, arrowStyle;
     Texture2D white;
 
@@ -63,6 +75,11 @@ public class FightBootstrap : MonoBehaviour
                           : GameSession.P2IsCpu ? PlayerInputHandler.Control.Cpu
                           : PlayerInputHandler.Control.P2Keyboard;
             fighters[i] = go.GetComponent<FighterController>();
+            spawnedPrefabs[i] = prefab;
+
+            // Số mạng và lắng nghe mỗi lần mất mạng
+            fighters[i].SetLives(GameSession.Stocks > 0 ? GameSession.Stocks : FighterController.DefaultLives);
+            fighters[i].LostLife += OnLostLife;
         }
 
         // P2 nhìn về phía P1; CPU đuổi theo P1
@@ -77,6 +94,60 @@ public class FightBootstrap : MonoBehaviour
             fightCamera.targets.Clear();
             foreach (var f in fighters) if (f) fightCamera.targets.Add(f.transform);
         }
+
+        // HUD: thẻ người chơi ở góc dưới + thanh choáng trên đầu (xem FightHud.cs)
+        Time.timeScale = NormalTimeScale;   // phòng trường hợp trận trước kết thúc lúc đang dừng
+        hud = GetComponent<FightHud>();
+        if (!hud) hud = gameObject.AddComponent<FightHud>();
+        for (int i = 0; i < PlayerCount; i++)
+        {
+            if (!fighters[i]) continue;
+            MenuRoster.Fighter entry = RosterEntryFor(spawnedPrefabs[i]);
+            hud.SetPlayer(i, LabelFor(i),
+                          entry != null ? entry.displayName : spawnedPrefabs[i].name,
+                          entry != null ? entry.portrait : null,
+                          i == P1 ? P1Color : P2Color,
+                          fighters[i]);
+        }
+    }
+
+    // Một nhân vật vừa rơi khỏi map
+    void OnLostLife(FighterController who)
+    {
+        if (winner != NoWinner) return;
+        int index = System.Array.IndexOf(fighters, who);
+
+        if (!who.Eliminated)
+        {
+            if (hud) hud.ShowKO(index);   // dải băng KO giữa màn hình
+            return;
+        }
+
+        // Hết mạng: người kia thắng
+        if (fightCamera) fightCamera.targets.Remove(who.transform);
+        winner = index == P1 ? P2 : P1;
+        endTime = Time.unscaledTime;
+        Time.timeScale = EndSlowMotion;
+        if (hud) hud.ShowResult(winner);
+    }
+
+    void OnDestroy()
+    {
+        Time.timeScale = NormalTimeScale;   // rời scene thì trả lại tốc độ bình thường
+    }
+
+    // Chữ trên huy hiệu / thẻ: P1, P2 hoặc CPU
+    static string LabelFor(int player)
+    {
+        return player == P1 ? "P1" : GameSession.P2IsCpu ? "CPU" : "P2";
+    }
+
+    // Tìm dòng trong roster ứng với prefab (để lấy tên và ảnh)
+    MenuRoster.Fighter RosterEntryFor(GameObject prefab)
+    {
+        if (roster == null || prefab == null) return null;
+        foreach (var f in roster.fighters) if (f.prefab == prefab) return f;
+        return null;
     }
 
     // Prefab của nhân vật được chọn; nếu không dùng được thì lấy nhân vật mở khoá đầu tiên
@@ -96,12 +167,25 @@ public class FightBootstrap : MonoBehaviour
         return null;
     }
 
-    // Esc: về menu chính
+    // Esc: về menu chính. Hết trận: Enter để chơi lại.
     void Update()
     {
+        // Hết trận: chạy chậm một lúc rồi dừng hẳn
+        if (winner != NoWinner && Time.timeScale > StoppedTimeScale && Time.unscaledTime - endTime > EndFreezeDelay)
+            Time.timeScale = StoppedTimeScale;
+
         var kb = Keyboard.current;
-        if (kb != null && kb.escapeKey.wasPressedThisFrame && Application.CanStreamedLevelBeLoaded(menuScene))
+        if (kb == null) return;
+        if (kb.escapeKey.wasPressedThisFrame && Application.CanStreamedLevelBeLoaded(menuScene))
+        {
+            Time.timeScale = NormalTimeScale;
             SceneManager.LoadScene(menuScene);
+        }
+        else if (winner != NoWinner && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
+        {
+            Time.timeScale = NormalTimeScale;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);   // chơi lại map này
+        }
     }
 
     // Vẽ huy hiệu P1 / P2 (hoặc CPU) trên đầu mỗi nhân vật
@@ -119,11 +203,11 @@ public class FightBootstrap : MonoBehaviour
         if (!cam) return;
         for (int i = 0; i < PlayerCount; i++)
         {
-            if (!fighters[i]) continue;
+            if (!fighters[i] || !fighters[i].gameObject.activeInHierarchy) continue;   // bị loại thì không vẽ
             Vector3 sp = cam.WorldToScreenPoint(fighters[i].transform.position + Vector3.up * BadgeHeightAboveFighter);
             if (sp.z < 0f) continue;   // nằm sau camera
 
-            string label = i == P1 ? "P1" : GameSession.P2IsCpu ? "CPU" : "P2";
+            string label = LabelFor(i);
             Color color = i == P1 ? P1Color : P2Color;
             float w = label.Length > 2 ? BadgeWidthLong : BadgeWidthShort, h = BadgeHeight;
             float x = sp.x - w * 0.5f, y = Screen.height - sp.y - h - BadgeGap;

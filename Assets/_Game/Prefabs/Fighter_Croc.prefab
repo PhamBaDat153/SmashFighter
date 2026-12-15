@@ -120,6 +120,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FighterAnimator
   animator: {fileID: 4056680460854402039}
+  attackSpeed: 2
+  pickUpSpeed: 4
+  groundFeet: 1
+  soleOffset: 0.03
+  groundFollow: 18
 --- !u!1 &6291818601260144071
 GameObject:
   m_ObjectHideFlags: 0

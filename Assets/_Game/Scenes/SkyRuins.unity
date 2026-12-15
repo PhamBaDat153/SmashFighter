@@ -399,15 +399,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FightCamera
   targets: []
-  minDistance: 14
-  maxDistance: 30
-  spreadFactor: 0.9
-  heightOffset: 2
+  closestDistance: 9
+  farthestDistance: 36
+  margin: {x: 4, y: 3}
+  zoomOutTime: 0.25
+  zoomInTime: 0.6
+  fighterHeight: 1.8
   pitch: 8
-  smoothTime: 0.25
+  followTime: 0.2
+  useStageBounds: 1
   limitX: {x: -8, y: 8}
   limitY: {x: -1, y: 8}
-  useStageBounds: 1
 --- !u!1001 &8240087826671880337
 PrefabInstance:
   m_ObjectHideFlags: 0

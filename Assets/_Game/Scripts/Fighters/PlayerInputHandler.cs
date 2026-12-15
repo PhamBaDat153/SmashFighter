@@ -29,6 +29,9 @@ public class PlayerInputHandler : MonoBehaviour
     const float CpuAttackDelayEasy = 1.4f;    // thời gian giữa hai cú đánh: Dễ
     const float CpuAttackDelayNormal = 0.9f;  //                               Thường
     const float CpuAttackDelayHard = 0.5f;    //                               Khó
+    const float CpuGrabRange = 1.5f;          // đủ gần để nhặt người chơi đang gục
+    const float CpuThrowEdgeDistance = 9f;    // cách mép khung camera bao nhiêu thì ném
+    const float CpuMaxCarryTime = 1.6f;       // bê tối đa bao lâu rồi ném luôn
     static readonly Rect DefaultSafeArea = new Rect(-8f, -1f, 16f, 10f);   // vùng sân khi không có Stage
 
     public Control control = Control.P1Keyboard;
@@ -42,7 +45,10 @@ public class PlayerInputHandler : MonoBehaviour
 
     float jumpPressedTime = -1f;     // thời điểm bấm nhảy gần nhất (-1 = chưa bấm)
     FighterMotor motor;
+    StunMeter stun;                  // đang bị choáng thì khoá hết phím
     float cpuJumpCooldown, cpuAttackCooldown;
+    FighterCombat combat;            // CPU: biết mình đang bê người chơi không
+    StunMeter targetStun;            // CPU: biết người chơi có đang gục không
 
     void Awake()
     {
@@ -77,8 +83,16 @@ public class PlayerInputHandler : MonoBehaviour
                 break;
 
             case Control.Cpu:
-                CpuThink(ref move, ref jump, ref attack);
+                CpuThink(ref move, ref jump, ref attack, ref pickUp);
                 break;
+        }
+
+        // Đang bị choáng: không di chuyển, nhảy, đánh hay nhặt đồ được
+        if (stun == null) stun = GetComponent<StunMeter>();
+        if (stun && stun.IsStunned)
+        {
+            move = Vector2.zero;
+            jump = attack = pickUp = false;
         }
 
         Move = move;
@@ -103,7 +117,7 @@ public class PlayerInputHandler : MonoBehaviour
 
     // CPU đơn giản: quay lại sân nếu bị rơi ra ngoài, đuổi theo mục tiêu,
     // nhảy lên hoặc xuống bục theo mục tiêu, đánh khi đủ gần.
-    void CpuThink(ref Vector2 move, ref bool jump, ref bool attack)
+    void CpuThink(ref Vector2 move, ref bool jump, ref bool attack, ref bool pickUp)
     {
         float dt = Time.deltaTime;
         cpuJumpCooldown -= dt;
@@ -113,6 +127,17 @@ public class PlayerInputHandler : MonoBehaviour
         float vy = motor ? motor.velocity.y : 0f;
         bool grounded = motor && motor.Grounded;
 
+        // Đang bê người chơi: chạy về phía mép sân gần nhất rồi ném ra vực
+        if (combat == null) combat = GetComponent<FighterCombat>();
+        if (combat && combat.IsHolding)
+        {
+            float dir = p.x < safe.center.x ? -1f : 1f;               // mép gần hơn
+            float edgeX = dir < 0f ? safe.xMin : safe.xMax;
+            move.x = dir;
+            if (Mathf.Abs(edgeX - p.x) < CpuThrowEdgeDistance || combat.HoldTime > CpuMaxCarryTime) pickUp = true;
+            return;
+        }
+
         // Ra ngoài sân: chạy về giữa và nhảy khi đang rơi
         if (p.x < safe.xMin + CpuEdgeMargin || p.x > safe.xMax - CpuEdgeMargin || p.y < safe.yMin)
         {
@@ -121,6 +146,16 @@ public class PlayerInputHandler : MonoBehaviour
             return;
         }
         if (cpuTarget == null) return;
+
+        // Người chơi đang gục ở gần: nhặt lên
+        if (targetStun == null || targetStun.transform != cpuTarget) targetStun = cpuTarget.GetComponent<StunMeter>();
+        if (targetStun && targetStun.IsStunned && !targetStun.IsHeld)
+        {
+            float gx = cpuTarget.position.x - p.x;
+            if (Mathf.Abs(gx) < CpuGrabRange && Mathf.Abs(cpuTarget.position.y - p.y) < CpuAttackRangeY) pickUp = true;
+            else move.x = Mathf.Sign(gx);   // chạy lại gần
+            return;
+        }
 
         float dx = cpuTarget.position.x - p.x;
         float dy = cpuTarget.position.y - p.y;

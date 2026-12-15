@@ -114,6 +114,9 @@ public static class GameSetup
             AssetDatabase.SaveAssets();
         }
 
+        // Trạng thái ném: FighterAnimator tự chuyển vào bằng CrossFade, xong thì về Locomotion
+        AddActionState(ac, "Throw", new Vector3(500, 420, 0));
+
         // each character's override: use its own clip wherever one has the same name
         foreach (string guid in AssetDatabase.FindAssets("t:AnimatorOverrideController", new[] { Root + "/Animation" }))
         {
@@ -132,6 +135,23 @@ public static class GameSetup
             aoc.ApplyOverrides(pairs);
             EditorUtility.SetDirty(aoc);
         }
+    }
+
+    // Thêm một trạng thái hành động (chạy 1 lần rồi về Locomotion) nếu Animator chưa có
+    static void AddActionState(AnimatorController ac, string stateName, Vector3 pos)
+    {
+        AnimatorStateMachine sm = ac.layers[0].stateMachine;
+        if (sm.states.Any(s => s.state.name == stateName)) return;
+        AnimatorState state = sm.AddState(stateName, pos);
+        state.motion = FindClip(Root + "/Art/Characters/Croc", stateName);
+        AnimatorState loco = sm.states.Select(s => s.state).FirstOrDefault(s => s.name == "Locomotion");
+        if (loco != null)
+        {
+            AnimatorStateTransition back = state.AddTransition(loco);
+            back.hasExitTime = true; back.exitTime = 0.85f; back.hasFixedDuration = true; back.duration = 0.1f;
+        }
+        EditorUtility.SetDirty(ac);
+        AssetDatabase.SaveAssets();
     }
 
     static AnimationClip FindClip(string dir, string clipName)
