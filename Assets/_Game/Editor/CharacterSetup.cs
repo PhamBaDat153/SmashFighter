@@ -51,6 +51,12 @@ public static class CharacterSetup
         Run(new Config { name = "Dino", model = "Dino0", walkSpeed = 6.5f, jumpHeight = 3.5f, gravity = 50f, weight = 110f });
     }
 
+    [MenuItem("SmashFighter/Setup Otter (model, prefab)")]
+    public static void SetupOtter()
+    {
+        Run(new Config { name = "Otter", model = "Otter", walkSpeed = 7f, jumpHeight = 3.5f, gravity = 55f, weight = 100f });
+    }
+
     public static void Run(Config cfg)
     {
         string dir = Root + "/Art/Characters/" + cfg.name;
