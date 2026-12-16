@@ -20,9 +20,11 @@ public static class GameSetup
     const string PortraitDir = MenuRoot + "/Portraits";
     const string SkyRuinsPreviewPath = MenuRoot + "/Previews/SkyRuins_Preview.png";
     const string FrostPeakPreviewPath = MenuRoot + "/Previews/FrostPeak_Preview.png";
+    const string VolcanoPreviewPath = MenuRoot + "/Previews/Volcano_Preview.png";
     const string ControllerPath = Root + "/Animation/Fighter_Animator.controller";
     const string SkyRuinsScene = Root + "/Scenes/SkyRuins.unity";
     const string FrostPeakScene = Root + "/Scenes/FrostPeak.unity";
+    const string VolcanoScene = Root + "/Scenes/Volcano.unity";
 
     static readonly string[] Animals = { "Croc", "Dino", "Corgi", "Golden", "Husky", "Otter" };
 
@@ -33,6 +35,7 @@ public static class GameSetup
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if (!File.Exists(SkyRuinsScene)) { EditorUtility.DisplayDialog("Build Game", "Run SmashFighter > Build Stage: Sky Ruins first.", "OK"); return; }
         if (!File.Exists(FrostPeakScene)) { EditorUtility.DisplayDialog("Build Game", "Run SmashFighter > Build Stage: Frost Peak first.", "OK"); return; }
+        if (!File.Exists(VolcanoScene)) { EditorUtility.DisplayDialog("Build Game", "Run SmashFighter > Build Stage: Volcano first.", "OK"); return; }
 
         try
         {
@@ -42,10 +45,12 @@ public static class GameSetup
             Progress("Stage previews", 0.35f);
             Sprite skyPreview = RenderStagePreview(SkyRuinsScene, SkyRuinsPreviewPath);
             Sprite frostPreview = RenderStagePreview(FrostPeakScene, FrostPeakPreviewPath);
-            Progress("Menu roster", 0.45f); MenuRoster roster = BuildRoster(skyPreview, frostPreview);
+            Sprite volcanoPreview = RenderStagePreview(VolcanoScene, VolcanoPreviewPath);
+            Progress("Menu roster", 0.45f); MenuRoster roster = BuildRoster(skyPreview, frostPreview, volcanoPreview);
             Progress("Fight scenes", 0.6f);
             SetupFightScene(SkyRuinsScene, roster);
             SetupFightScene(FrostPeakScene, roster);
+            SetupFightScene(VolcanoScene, roster);
             Progress("Main menu", 0.75f); MainMenuBuilder.Build(false);
             Progress("Build scene list", 0.95f); SetBuildScenes();
             AssetDatabase.SaveAssets();
@@ -192,7 +197,7 @@ public static class GameSetup
         return AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().FirstOrDefault();
     }
 
-    static MenuRoster BuildRoster(Sprite skyPreview, Sprite frostPreview)
+    static MenuRoster BuildRoster(Sprite skyPreview, Sprite frostPreview, Sprite volcanoPreview)
     {
         EnsureFolder(MenuRoot + "/Data");
         var roster = AssetDatabase.LoadAssetAtPath<MenuRoster>(RosterPath);
@@ -248,6 +253,23 @@ public static class GameSetup
                 PreviewRect(14f, 21f, 0.5f, 2f),
                 PreviewRect(-9f, 9f, -6.5f, 2f),
                 PreviewRect(-3.5f, 3.5f, 3.5f, 0.6f),
+            }
+        });
+        roster.stages.Add(new MenuRoster.Stage
+        {
+            displayName = "VOLCANO ARENA",
+            description = "A shattered basalt arena above a glowing lava pit, with an erupting vent and a moving obsidian lift.",
+            sceneName = "Volcano",
+            preview = volcanoPreview,
+            previewColor = new Color(0.34f, 0.14f, 0.11f),
+            platformColor = new Color(0.25f, 0.17f, 0.19f),
+            previewPlatforms = new[]
+            {
+                PreviewRect(-10f, 10f, 0f, 3f),
+                PreviewRect(-20f, -13f, 1f, 3f),
+                PreviewRect(13f, 20f, 0.5f, 3f),
+                PreviewRect(-8f, -2f, 4.4f, 0.35f),
+                PreviewRect(2f, 8f, 5.5f, 0.35f),
             }
         });
         roster.stages.Add(new MenuRoster.Stage
@@ -359,10 +381,11 @@ public static class GameSetup
         {
             new EditorBuildSettingsScene(menu, true),
             new EditorBuildSettingsScene(SkyRuinsScene, true),
-            new EditorBuildSettingsScene(FrostPeakScene, true)
+            new EditorBuildSettingsScene(FrostPeakScene, true),
+            new EditorBuildSettingsScene(VolcanoScene, true)
         };
         foreach (var s in EditorBuildSettings.scenes)
-            if (s.path != menu && s.path != SkyRuinsScene && s.path != FrostPeakScene) list.Add(s);
+            if (s.path != menu && s.path != SkyRuinsScene && s.path != FrostPeakScene && s.path != VolcanoScene) list.Add(s);
         EditorBuildSettings.scenes = list.ToArray();
         if (File.Exists(menu)) EditorSceneManager.OpenScene(menu, OpenSceneMode.Single);
     }
@@ -374,4 +397,4 @@ public static class GameSetup
         EnsureFolder(parent);
         AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
     }
-}   
+}
