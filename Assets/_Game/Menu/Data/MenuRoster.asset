@@ -35,8 +35,8 @@ MonoBehaviour:
     locked: 0
   - displayName: OTTER
     portrait: {fileID: 21300000, guid: 561aa90d3b6a67546a210a0ee8162bef, type: 3}
-    prefab: {fileID: 0}
-    locked: 1
+    prefab: {fileID: 1605568503382477735, guid: 420155a605b73c042bb7393a99c4187c, type: 3}
+    locked: 0
   stages:
   - displayName: SKY RUINS
     description: 'Floating ruins above the clouds: a cave below, islands on both sides, an elevator on the right.'
