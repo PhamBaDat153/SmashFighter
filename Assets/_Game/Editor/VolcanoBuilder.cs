@@ -8,11 +8,13 @@ using UnityEngine;
 public static class VolcanoBuilder
 {
     const string Root = "Assets/_Game";
+    const string Kenney = "Assets/ThirdParty/Kenney_PlatformerKit";
     const string ScenePath = Root + "/Scenes/Volcano.unity";
     const string PrefabPath = Root + "/Prefabs/Stages/Stage_Volcano.prefab";
     const string DataPath = Root + "/Data/Stages/Volcano_Data.asset";
     const string MaterialDir = Root + "/Art/Materials";
     const string RosterPath = Root + "/Menu/Data/MenuRoster.asset";
+    static float kenneyScale = 1f;
 
     [MenuItem("SmashFighter/Build Stage: Volcano")]
     public static void Build()
@@ -26,6 +28,7 @@ public static class VolcanoBuilder
 
         try
         {
+            MeasureKenney();
             Material basalt = MakeMaterial("M_VolcanoBasalt", new Color(0.12f, 0.10f, 0.14f), Color.black);
             Material hotRock = MakeMaterial("M_VolcanoHotRock", new Color(0.25f, 0.12f, 0.12f), new Color(0.32f, 0.035f, 0.008f));
             Material lava = MakeMaterial("M_VolcanoLava", new Color(1f, 0.20f, 0.015f), new Color(1f, 0.11f, 0.005f));
@@ -54,6 +57,16 @@ public static class VolcanoBuilder
             Platform(arena, "Platform_Left", new Vector3(-5f, 4.4f, 0f), new Vector3(6f, 0.35f, 3f), p, basalt);
             Platform(arena, "Platform_Right", new Vector3(5f, 5.5f, 0f), new Vector3(6f, 0.35f, 3f), p, basalt);
             Platform(arena, "Platform_Crater_Rim", new Vector3(0f, 7.8f, 0f), new Vector3(4.5f, 0.4f, 3f), p, hotRock);
+
+            // Reuse the project's Kenney models as dark basalt caps and volcanic debris.
+            for (float x = -10f; x < 10f; x += 2f)
+                for (float z = -1f; z <= 1f; z += 2f)
+                    PlaceModel("block-grass-large", arena, x + 1f, -1f, z, 1f, 0f, basalt);
+            for (float x = -22f; x < -13f; x += 2f)
+                PlaceModel("block-grass-large", arena, x + 1f, 0f, 1f, 1f, 0f, hotRock);
+            for (float x = 13f; x < 22f; x += 2f)
+                PlaceModel("block-grass-large", arena, x + 1f, -0.5f, 1f, 1f, 0f, hotRock);
+            DecorateWithKenney(arena, basalt, hotRock, ember);
 
             // A moving obsidian lift and an eruption pad make the center route risky.
             var lift = new GameObject("Obsidian_Lift");
@@ -84,7 +97,7 @@ public static class VolcanoBuilder
             for (int i = -3; i <= 3; i++)
                 SolidVisual(arena, "Lava_Spout_" + i, new Vector3(i * 5.5f, -9.45f, 1f), new Vector3(0.8f, 0.45f, 3.8f), ember);
 
-            // A dark volcano silhouette and crater glow sit behind the playable geometry.
+            // A dark volcanic ridge and crater glow sit behind the playable geometry.
             var backdrop = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             backdrop.name = "Volcano_Silhouette";
             backdrop.transform.SetParent(stageRoot.transform, false);
@@ -92,6 +105,9 @@ public static class VolcanoBuilder
             backdrop.transform.localScale = new Vector3(47f, 26f, 5f);
             backdrop.GetComponent<Renderer>().sharedMaterial = basalt;
             Object.DestroyImmediate(backdrop.GetComponent<Collider>());
+            PlaceModel("rocks", stageRoot.transform, -8f, 5.5f, 15.5f, 3.6f, -14f, hotRock);
+            PlaceModel("rocks", stageRoot.transform, 7f, 5.8f, 15.7f, 3.4f, 18f, basalt);
+            PlaceModel("rocks", stageRoot.transform, 0f, 7.5f, 17.8f, 2.6f, 4f, hotRock);
             SolidVisual(stageRoot.transform, "Crater_Glow", new Vector3(0f, 6.8f, 13.8f), new Vector3(6f, 0.35f, 1f), lava);
 
             var spawns = new List<Transform>();
@@ -184,6 +200,70 @@ public static class VolcanoBuilder
         }
         EditorUtility.SetDirty(material);
         return material;
+    }
+
+    static void MeasureKenney()
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Kenney + "/block-grass.fbx");
+        if (!asset) throw new System.Exception("Kenney block-grass.fbx not found at " + Kenney);
+        var instance = PrefabUtility.InstantiatePrefab(asset) as GameObject;
+        Bounds bounds = ModelBounds(instance);
+        Object.DestroyImmediate(instance);
+        kenneyScale = bounds.size.y > 0.0001f ? 1f / bounds.size.y : 1f;
+        if (Mathf.Abs(kenneyScale - 1f) < 0.02f) kenneyScale = 1f;
+    }
+
+    static void DecorateWithKenney(Transform parent, Material basalt, Material hotRock, Material ember)
+    {
+        // Jagged rock clusters stay behind the fighters and frame the lava basin.
+        PlaceModel("rocks", parent, -18f, -2f, 2.4f, 2.8f, -12f, hotRock);
+        PlaceModel("rocks", parent, -9f, -1.2f, 2.1f, 1.7f, 16f, basalt);
+        PlaceModel("rocks", parent, 9f, -1.4f, 2.1f, 1.8f, -18f, hotRock);
+        PlaceModel("rocks", parent, 18f, -2.5f, 2.4f, 2.8f, 14f, basalt);
+        PlaceModel("stones", parent, -1.5f, -6.85f, 1.4f, 1.4f, 0f, hotRock);
+        PlaceModel("stones", parent, 2f, -6.85f, 1.4f, 1.2f, 25f, basalt);
+
+        // Scorched pine silhouettes and ember-colored spike props make the stage read as volcanic.
+        PlaceModel("tree-pine", parent, -20.5f, 1f, 3f, 1.9f, -8f, basalt);
+        PlaceModel("tree-pine-small", parent, -14f, 1f, 2.6f, 1.5f, 12f, hotRock);
+        PlaceModel("tree-pine", parent, 20.5f, 0.5f, 3f, 2f, 9f, hotRock);
+        PlaceModel("tree-pine-small", parent, 14f, 0.5f, 2.6f, 1.4f, -15f, basalt);
+        PlaceModel("spike-block", parent, -6.7f, 0f, -1.45f, 0.75f, 0f, ember);
+        PlaceModel("spike-block", parent, 7.4f, 0f, -1.45f, 0.65f, 0f, ember);
+    }
+
+    static GameObject PlaceModel(string model, Transform parent, float x, float bottomY, float z, float size, float yaw, Material overrideMaterial)
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Kenney + "/" + model + ".fbx");
+        if (!asset)
+        {
+            Debug.LogWarning("[SmashFighter] Missing Kenney model " + model + ".fbx");
+            return null;
+        }
+        var go = PrefabUtility.InstantiatePrefab(asset) as GameObject;
+        go.transform.SetParent(parent, true);
+        go.transform.localScale = Vector3.one * (size * kenneyScale);
+        go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        go.transform.position = Vector3.zero;
+        Bounds bounds = ModelBounds(go);
+        go.transform.position = new Vector3(x - bounds.center.x, bottomY - bounds.min.y, z - bounds.center.z);
+        foreach (var renderer in go.GetComponentsInChildren<Renderer>(true))
+        {
+            var materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++) materials[i] = overrideMaterial;
+            renderer.sharedMaterials = materials;
+        }
+        foreach (var collider in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
+        return go;
+    }
+
+    static Bounds ModelBounds(GameObject go)
+    {
+        var renderers = go.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        return bounds;
     }
 
     static void Solid(Transform parent, string name, Vector3 center, Vector3 size, int layer, Material material)
