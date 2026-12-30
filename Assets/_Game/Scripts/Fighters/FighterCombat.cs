@@ -97,6 +97,7 @@ public class FighterCombat : MonoBehaviour
     FighterController controller;   // lấy hướng nhìn (Facing)
     PlayerInputHandler input;       // biết khi nào bấm đánh / nhặt
     StunMeter myStun;               // thanh choáng của chính mình (để bỏ qua bản thân)
+    FighterWeapon weapon;           // [MỚI] vũ khí đang cầm (gậy bóng chày / chảo PUBG)
     StunMeter held;                 // đối thủ đang bê
     float cooldownTimer;            // còn bao lâu mới được đánh tiếp
     float pendingHitTimer = NoPendingHit;   // còn bao lâu đòn đang vung sẽ chạm
@@ -106,6 +107,7 @@ public class FighterCombat : MonoBehaviour
         controller = GetComponent<FighterController>();
         input = GetComponent<PlayerInputHandler>();
         myStun = GetComponent<StunMeter>();
+        weapon = GetComponent<FighterWeapon>();   // [MỚI]
     }
 
     void OnDisable() { DropHeld(); }   // bị loại / bị tắt thì thả đối thủ ra
@@ -141,6 +143,20 @@ public class FighterCombat : MonoBehaviour
         // ----- Bấm đánh và đã hết thời gian chờ: bắt đầu vung -----
         if (input.AttackPressed && cooldownTimer <= 0f)
         {
+            // [MỚI] Nếu đang cầm vũ khí thì ưu tiên vung vũ khí (1 lần rồi biến mất)
+            if (!weapon) weapon = GetComponent<FighterWeapon>();
+            if (weapon && weapon.HasWeapon)
+            {
+                pendingHitTimer = NoPendingHit;
+                if (weapon.TrySwing())
+                {
+                    cooldownTimer = weapon.CurrentWeapon
+                        ? Mathf.Max(attackCooldown, weapon.CurrentWeapon.swingDuration)
+                        : attackCooldown;
+                }
+                return;
+            }
+
             pendingHitTimer = hitDelay;
             cooldownTimer = attackCooldown;
         }

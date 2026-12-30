@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cdfc7a376a74af549887da42d4c14e8e, type: 3}
+  m_Name: BaseballBat_Data
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  weaponName: Baseball Bat
+  weaponType: 0
+  prefab: {fileID: 4567304529285563991, guid: afc6cb620e75709489b9a0f73d4673c4, type: 3}
+  heldLocalPosition: {x: 0.35, y: 0.9, z: 0.3}
+  heldLocalRotation: {x: -20, y: 0, z: -10}
+  heldLocalScale: {x: 1, y: 1, z: 1}
+  swingDuration: 0.28
+  hitActiveStart: 0.06
+  hitActiveEnd: 0.19
+  hitOffset: {x: 1.25, y: 0.9}
+  hitRadius: 1
+  stunDuration: 1.8
+  knockback: {x: 13, y: 5}
+  swingSfx: {fileID: 0}
+  hitSfx: {fileID: 0}

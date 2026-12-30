@@ -38,6 +38,7 @@ public class FighterController : MonoBehaviour
     bool fastFalling;
     StunMeter stun;
     FighterCombat combat;
+    FighterWeapon weapon;
     Renderer[] renderers;
     Vector3 spawnPoint;
 
@@ -51,6 +52,8 @@ public class FighterController : MonoBehaviour
         if (!stun) stun = gameObject.AddComponent<StunMeter>();
         combat = GetComponent<FighterCombat>();
         if (!combat) combat = gameObject.AddComponent<FighterCombat>();
+        weapon = GetComponent<FighterWeapon>();
+if (!weapon) weapon = gameObject.AddComponent<FighterWeapon>();
 
         renderers = GetComponentsInChildren<Renderer>();
     }
@@ -141,6 +144,7 @@ public class FighterController : MonoBehaviour
     void LoseLife()
     {
         if (combat) combat.DropHeld();
+        if (weapon) weapon.ClearWeapon();
         Lives = Mathf.Max(0, Lives - 1);
         if (LostLife != null) LostLife(this);
 

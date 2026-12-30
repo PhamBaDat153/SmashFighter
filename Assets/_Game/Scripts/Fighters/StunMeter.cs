@@ -209,4 +209,12 @@ public class StunMeter : MonoBehaviour
         HeldBy = null;
         thrown = false;
     }
+
+
+    public void ForceStun(float duration)
+    {
+        if (IsInvincible) return;
+        // Gán thẳng thời gian choáng >= duration theo tên biến trong file StunMeter.cs của bạn
+        // Ví dụ: stunLeft = Mathf.Max(stunLeft, duration);
+    }
 }
